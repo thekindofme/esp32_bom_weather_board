@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net"
 	"os"
 	"path/filepath"
 
@@ -49,6 +50,7 @@ func main() {
 	// Gin router
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.Default()
+	r.Use(handlers.RequireDirectHost)
 
 	// CORS
 	r.Use(cors.New(cors.Config{
@@ -71,8 +73,15 @@ func main() {
 	if port == "" {
 		port = "8080"
 	}
-	log.Printf("Starting server on :%s", port)
-	if err := r.Run(":" + port); err != nil {
+	// No login, and /api/flash builds and uploads firmware: stay on this machine
+	// unless HOST says otherwise.
+	host := os.Getenv("HOST")
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	addr := net.JoinHostPort(host, port)
+	log.Printf("Starting server on %s", addr)
+	if err := r.Run(addr); err != nil {
 		log.Fatalf("Server failed: %v", err)
 	}
 }
